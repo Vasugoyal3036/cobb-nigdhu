@@ -1,0 +1,30 @@
+{
+  "name": "cobbdashboard",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "@ngrok/ngrok": "^1.7.0",
+    "axios": "^1.19.0",
+    "compression": "^1.8.2",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.3.0",
+    "google-auth-library": "^11.0.2",
+    "jsonwebtoken": "^9.0.3",
+    "msnodesqlv8": "^5.2.3",
+    "mssql": "^12.7.0",
+    "node-cache": "^5.1.2",
+    "qrcode": "^1.5.4"
+  }
+}

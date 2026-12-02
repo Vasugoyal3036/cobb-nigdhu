@@ -1,0 +1,14 @@
+appId: com.cobb.retailcrm
+productName: COBB Showroom POS
+directories:
+  output: release/${version}
+files:
+  - dist
+  - dist-electron
+win:
+  target:
+    - nsis
+  icon: public/app.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

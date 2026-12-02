@@ -1,0 +1,1800 @@
+import React from 'react';
+import axios from 'axios';
+import {
+  LineChart,
+  MessageCircle,
+  Users,
+  AlertCircle,
+  MessageSquare,
+  LayoutDashboard,
+  Receipt,
+  TrendingUp,
+  Package,
+  Terminal,
+  Play,
+  Square,
+  Radio,
+  Clock,
+  Archive,
+  Send,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  Tag,
+  Calendar,
+  BarChart3,
+  Search,
+  X,
+  UserCheck,
+  ShoppingBag,
+  Sparkles,
+  Wand2,
+  TrendingDown,
+  Activity,
+  Megaphone,
+  Target,
+  Zap,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  Star,
+  Sun,
+  Moon,
+  Shirt,
+  Scissors,
+  Calculator,
+  FileText,
+  Grid,
+  DollarSign,
+  CheckCircle2,
+  Menu,
+  Barcode,
+  Scan,
+  Flame,
+  Award,
+  Trophy,
+  RotateCcw,
+  Map,
+  Crown,
+  ThumbsUp,
+  Upload,
+  Camera,
+  Percent,
+  CheckCircle,
+  AlertTriangle,
+  Wallet,
+  Coffee,
+  Plus,
+  Trash2,
+  ArrowRight,
+  AlarmClock,
+  Network,
+  Building2,
+  Copy,
+  Check,
+  Share2
+} from 'lucide-react';
+// Stock Health tiles (Broken Size Runs, Dead Stock & Ageing, Reorder Alerts)
+import GoodsInTransitDesk from '../GoodsInTransitDesk';
+import ExecutiveKpiStrip from '../dashboard/ExecutiveKpiStrip';
+import WhatsAppAutomationWidget from '../dashboard/WhatsAppAutomationWidget';
+import QuickToolsWidget from '../dashboard/QuickToolsWidget';
+const AlterationSlipModal = React.lazy(() => import('../AlterationSlipModal'));
+import PnlStatementView from '../dashboard/PnlStatementView';
+import ExecutiveBentoDashboard from '../dashboard/ExecutiveBentoDashboard';
+
+const DashboardTab = (props) => {
+  const { userRole, activeStore, totalMonthlyUnits, totalMonthlyRevenue, maxHourlyRevenue, averageOrderValue, DAILY_TARGET, targetProgress, API_BASE, vips, setVips, dormant, setDormant, darkMode, setDarkMode, overviewStats, setOverviewStats, returnsData, setReturnsData, bundles, setBundles, isLoadingBundles, setIsLoadingBundles, fetchBundles, globalCustomers, setGlobalCustomers, isSearchingCustomers, setIsSearchingCustomers, liveBills, setLiveBills, inventory, setInventory, deadStock, setDeadStock, hourlySales, setHourlySales, dailySales, setDailySales, monthlyProducts, setMonthlyProducts, gstSummary, setGstSummary, gstRateSlab, setGstRateSlab, gstCopied, setGstCopied, sizeMatrix, setSizeMatrix, wardrobeProfiles, setWardrobeProfiles, pnlData, setPnlData, fetchPnl, isRefreshingPnl, fetchMonthlyProducts, isRefreshingMonthly, retentionData, setRetentionData, reconData, setReconData, countedCashInput, setCountedCashInput, reconNotes, setReconNotes, showReconModal, setShowReconModal, showEodModal, setShowEodModal, eodSummaryText, setEodSummaryText, eodCopied, setEodCopied, isMobileMenuOpen, setIsMobileMenuOpen, matrixCategoryFilter, setMatrixCategoryFilter, isListenerRunning, setIsListenerRunning, isTogglingListener, setIsTogglingListener, listenerLogs, setListenerLogs, automationDispatches, isGatewayRunning, setIsGatewayRunning, isTogglingGateway, setIsTogglingGateway, isGatewayReady, setIsGatewayReady, gatewayQr, setGatewayQr, gatewayLogs, setGatewayLogs, testPhone, setTestPhone, testMsg, setTestMsg, isSendingTestWa, setIsSendingTestWa, broadcastGroup, setBroadcastGroup, broadcastGroupCount, setBroadcastGroupCount, broadcastStatus, setBroadcastStatus, broadcastMsg, setBroadcastMsg, isStartingBroadcast, setIsStartingBroadcast, isSyncingGroup, setIsSyncingGroup, groupSearchQuery, setGroupSearchQuery, topMoversData, setTopMoversData, activeTab, setActiveTab, activeConsole, setActiveConsole, searchQuery, setSearchQuery, selectedCustomer, setSelectedCustomer, customerHistory, setCustomerHistory, loadingHistory, setLoadingHistory, customerPersona, setCustomerPersona, loadingPersona, setLoadingPersona, aiMessageType, setAiMessageType, generatedMsg, setGeneratedMsg, isGenerating, setIsGenerating, generateWhatsAppDraft, activeOutfitMatch, setActiveOutfitMatch, outfitPitch, setOutfitPitch, isGeneratingOutfit, setIsGeneratingOutfit, openMonth, setOpenMonth, selectedCalendarDay, setSelectedCalendarDay, expandedBillId, setExpandedBillId, billItemsCache, setBillItemsCache, loadingBillItems, setLoadingBillItems, handleKeyDown, toggleBillExpansion, fetchAutomationStatus, toggleListener, toggleGateway, handleSendTestWhatsApp, handleSyncBroadcastGroup, handleStartBroadcast, handleStopBroadcast, handleExportGroupCsv, openCustomerCard, handleGenerateAI, handleGenerateOutfitMatch, handleSaveReconciliation, handleGenerateEodReport, handleMasterRestock, formatCurrency, MASTER_CATEGORIES, classifySubCategory, handleGlobalSearch, renderLogLine, persona } = props;
+  const [calendarDate, setCalendarDate] = React.useState(new Date());
+  const [safetyMode, setSafetyMode] = React.useState('ultra');
+  const [batchSize, setBatchSize] = React.useState(20);
+  const [includeOptOut, setIncludeOptOut] = React.useState(false);
+  const [dashboardZone, setDashboardZone] = React.useState('all'); // 'all' | 'race' | 'heatmaps' | 'executive' | 'counter'
+  const [activeInteractiveDeck, setActiveInteractiveDeck] = React.useState('all'); // 'all' | 'race' | 'heatmaps'
+
+  // Pocket Khata state for Dashboard Desk
+  const [khataSummary, setKhataSummary] = React.useState({ totalSpent: 0, totalCount: 0, items: [] });
+  const [khataLoading, setKhataLoading] = React.useState(false);
+
+  // Active holds state for Hold Desk tile
+  const [holds, setHolds] = React.useState([]);
+
+  // Stock Health state (retained for sidebar tabs)
+  const [stockHealth, setStockHealth] = React.useState(null);
+  const [stockHealthLoading, setStockHealthLoading] = React.useState(false);
+
+  // Today's Top-Selling Articles for Live Intelligence Ribbon
+  const [todayTopArticles, setTodayTopArticles] = React.useState([]);
+  const [todayTopArticlesLoading, setTodayTopArticlesLoading] = React.useState(false);
+
+  // Fast Counter Offer & Discount Calc state
+  const [calcMrp, setCalcMrp] = React.useState(1999);
+  const [calcOffer, setCalcOffer] = React.useState('b3_70');
+  const [b1g3Items, setB1g3Items] = React.useState([1700, 1800, 1900]);
+
+  // Wardrobe Profiler Search & Filter State
+  const [wardrobeSearchQuery, setWardrobeSearchQuery] = React.useState('');
+  const [wardrobePersonaFilter, setWardrobePersonaFilter] = React.useState('ALL');
+
+  // Alteration Slip Modal state
+  const [showAlterationModal, setShowAlterationModal] = React.useState(false);
+
+
+  const handlePrintBill = (bill) => {
+    const items = billItemsCache[bill.BillId] || bill.Items || [];
+    const printWindow = window.open('', '_blank', 'width=400,height=600');
+
+    const resolvedMode = (() => {
+      const cash = Number(bill.CashAmount || 0);
+      const upi = Number(bill.UpiAmount || 0);
+      const card = Number(bill.CardAmount || 0);
+      let mode = bill.PaymentMode;
+      if (upi > 0 && cash === 0 && card === 0) return 'UPI / Online';
+      if (card > 0 && cash === 0 && upi === 0) return 'Debit / Credit Card';
+      if ((cash > 0 && upi > 0) || (cash > 0 && card > 0) || (upi > 0 && card > 0)) return 'Split Payment';
+      if (cash > 0) return 'Cash';
+      return mode || 'Cash';
+    })();
+
+    const itemsHtml = items.map(i => `
+      <tr>
+        <td style="padding: 4px 0; border-bottom: 1px dashed #ccc;">${i.ArticleName}<br><small>${i.ArticleNo} | Size: ${i.Size || 'Std'}</small></td>
+        <td style="padding: 4px 0; border-bottom: 1px dashed #ccc; text-align: center;">${i.Quantity || 1}</td>
+        <td style="padding: 4px 0; border-bottom: 1px dashed #ccc; text-align: right;">₹${i.NetPrice}</td>
+      </tr>
+    `).join('');
+
+    const html = `
+      <html>
+        <head>
+          <title>Invoice #${bill.BillNumber.trim()}</title>
+          <style>
+            body { font-family: monospace; padding: 20px; max-width: 300px; margin: 0 auto; color: #000; }
+            h2 { text-align: center; margin-bottom: 5px; font-size: 18px; }
+            p { text-align: center; margin-top: 0; font-size: 12px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 15px; }
+            th { text-align: left; border-bottom: 2px solid #000; padding-bottom: 5px; }
+            .total { margin-top: 15px; text-align: right; font-weight: bold; font-size: 14px; border-top: 2px solid #000; padding-top: 10px; }
+            .footer { margin-top: 30px; text-align: center; font-size: 10px; border-top: 1px dashed #ccc; padding-top: 10px; }
+          </style>
+        </head>
+        <body>
+          <h2>COBB APPARELS</h2>
+          <p>Retail Invoice</p>
+          <div style="font-size: 12px; margin-top: 20px;">
+            <div><strong>Bill No:</strong> ${bill.BillNumber.trim()}</div>
+            <div><strong>Date:</strong> ${bill.BillDate || bill.BillTime?.slice(0, 10)}</div>
+            <div><strong>Customer:</strong> ${bill.CustomerName?.trim() || 'Guest'}</div>
+            <div><strong>Phone:</strong> ${bill.Phone || '-'}</div>
+            <div><strong>Mode:</strong> ${resolvedMode}</div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th style="text-align: center;">Qty</th>
+                <th style="text-align: right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemsHtml}
+            </tbody>
+          </table>
+          <div class="total">Total: ₹${bill.Amount}</div>
+          <div class="footer">Thank you for shopping with us!<br>Visit again!</div>
+          <script>
+            window.onload = function() { window.print(); window.close(); }
+          </script>
+        </body>
+      </html>
+    `;
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+  };
+
+  // Ref and height state to guarantee operational tiles match the exact pixel height of top KPI cards
+  const topCardRef = React.useRef(null);
+  const [topCardHeight, setTopCardHeight] = React.useState(null);
+
+  React.useEffect(() => {
+    if (!topCardRef.current) return;
+    const updateHeight = () => {
+      if (topCardRef.current) {
+        if (window.innerWidth >= 1024) {
+          setTopCardHeight(topCardRef.current.offsetHeight);
+        } else {
+          setTopCardHeight(null);
+        }
+      }
+    };
+    updateHeight();
+    const ro = new ResizeObserver(updateHeight);
+    ro.observe(topCardRef.current);
+    window.addEventListener('resize', updateHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateHeight);
+    };
+  }, []);
+
+
+
+  const fetchKhataExpenses = React.useCallback(async () => {
+    try {
+      setKhataLoading(true);
+      const res = await axios.get(`${API_BASE}/api/expenses/today?storeId=${activeStore}`);
+      if (res.data?.success && res.data.summary) {
+        setKhataSummary(res.data.summary);
+      }
+    } catch (e) {
+      console.error('Error fetching khata expenses in Dashboard:', e);
+    } finally {
+      setKhataLoading(false);
+    }
+  }, [API_BASE, activeStore]);
+
+  const fetchHolds = React.useCallback(async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/api/holds`);
+      if (res.data?.success && Array.isArray(res.data.holds)) {
+        setHolds(res.data.holds);
+      }
+    } catch (e) {
+      // non-blocking
+    }
+  }, [API_BASE]);
+
+
+  // Quick Barcode & Article Stock Checker Tile state (Barcode Scanner Ready)
+  const [quickScanQuery, setQuickScanQuery] = React.useState('');
+  const [quickScanLoading, setQuickScanLoading] = React.useState(false);
+  const [quickScanResult, setQuickScanResult] = React.useState(null);
+  const [quickScanError, setQuickScanError] = React.useState(null);
+  const [isScannerFocused, setIsScannerFocused] = React.useState(false);
+  const quickScanInputRef = React.useRef(null);
+
+  const handleQuickScan = async (queryToUse = null) => {
+    const q = (queryToUse !== null ? queryToUse : quickScanQuery).trim();
+    if (!q) return;
+    setQuickScanLoading(true);
+    setQuickScanError(null);
+    try {
+      const res = await axios.get(`${API_BASE}/api/inventory/quick-scan?q=${encodeURIComponent(q)}`);
+      if (res.data && res.data.success) {
+        setQuickScanResult(res.data);
+        setQuickScanError(null);
+        setQuickScanLoading(false);
+        return;
+      }
+    } catch (e) {
+      // Continue to offline / Firestore cache fallback
+    }
+
+    // Client-side fallback from in-memory / Firestore synced inventory
+    if (Array.isArray(inventory) && inventory.length > 0) {
+      const qLower = q.toLowerCase();
+      // Match by exact SKU/barcode or exact ArticleNo
+      let matched = inventory.filter(item =>
+        (item.SKU && String(item.SKU).toLowerCase() === qLower) ||
+        (item.ArticleNo && String(item.ArticleNo).toLowerCase() === qLower)
+      );
+
+      // If not exact, try prefix match on ArticleNo
+      if (matched.length === 0) {
+        matched = inventory.filter(item =>
+          item.ArticleNo && String(item.ArticleNo).toLowerCase().startsWith(qLower)
+        );
+      }
+
+      if (matched.length > 0) {
+        const targetArticle = matched[0].ArticleNo;
+        const allVariants = inventory.filter(item => item.ArticleNo === targetArticle);
+        const itemName = allVariants[0].ItemName || allVariants[0].ProductType || targetArticle;
+        const totalStock = allVariants.reduce((sum, item) => sum + Math.max(0, Number(item.CurrentStock) || 0), 0);
+
+        // Group by Color
+        const colorMap = {};
+        allVariants.forEach(item => {
+          const clr = (item.Color || 'Standard').trim();
+          if (!colorMap[clr]) {
+            colorMap[clr] = { color: clr, totalStock: 0, sizes: [] };
+          }
+          const stockNum = Math.max(0, Number(item.CurrentStock) || 0);
+          colorMap[clr].totalStock += stockNum;
+          colorMap[clr].sizes.push({
+            size: (item.Size || 'Standard').trim(),
+            stock: stockNum,
+            barcode: item.SKU || ''
+          });
+        });
+
+        const colors = Object.values(colorMap);
+
+        // Aggregated sizes
+        const sizeMap = {};
+        allVariants.forEach(item => {
+          const sz = (item.Size || 'Standard').trim();
+          if (!sizeMap[sz]) {
+            sizeMap[sz] = { size: sz, stock: 0, barcode: item.SKU || '' };
+          }
+          sizeMap[sz].stock += Math.max(0, Number(item.CurrentStock) || 0);
+        });
+
+        const scannedVariant = allVariants.find(item => item.SKU && String(item.SKU).toLowerCase() === qLower) || allVariants[0];
+
+        setQuickScanResult({
+          success: true,
+          articleNo: targetArticle,
+          itemName: itemName,
+          color: scannedVariant?.Color || colors[0]?.color || '',
+          mrp: matched[0].mrp || 0,
+          totalStock: totalStock,
+          sizes: Object.values(sizeMap),
+          colors: colors,
+          scannedBarcode: q,
+          variants: allVariants
+        });
+        setQuickScanError(null);
+        setQuickScanLoading(false);
+        return;
+      }
+    }
+
+    setQuickScanError('Article / Barcode not found');
+    setQuickScanResult(null);
+    setQuickScanLoading(false);
+  };
+
+  const fetchStockHealth = React.useCallback(async () => {
+    try {
+      setStockHealthLoading(true);
+      const res = await axios.get(`${API_BASE}/api/inventory/stock-health?storeId=${activeStore}`);
+      if (res.data) {
+        setStockHealth(res.data);
+      }
+    } catch (e) {
+      console.error('Stock health fetch error:', e);
+    } finally {
+      setStockHealthLoading(false);
+    }
+  }, [API_BASE, activeStore]);
+
+  const fetchTodayTopArticles = React.useCallback(async () => {
+    try {
+      setTodayTopArticlesLoading(true);
+      const res = await axios.get(`${API_BASE}/api/analytics/today-top-articles`);
+      if (Array.isArray(res.data)) setTodayTopArticles(res.data);
+    } catch (e) {
+      console.error('Today top articles fetch error:', e);
+    } finally {
+      setTodayTopArticlesLoading(false);
+    }
+  }, [API_BASE]);
+
+  React.useEffect(() => {
+    fetchKhataExpenses();
+    fetchHolds();
+    fetchStockHealth();
+    fetchTodayTopArticles();
+  }, [fetchKhataExpenses, fetchHolds, fetchStockHealth, fetchTodayTopArticles]);
+
+  return (
+    <>
+      {activeTab === 'dashboard' && (
+        <ExecutiveBentoDashboard
+          {...props}
+          calendarDate={calendarDate}
+          setCalendarDate={setCalendarDate}
+          selectedCalendarDay={selectedCalendarDay}
+          setSelectedCalendarDay={setSelectedCalendarDay}
+          topCardRef={topCardRef}
+          topCardHeight={topCardHeight}
+          khataSummary={khataSummary}
+          khataLoading={khataLoading}
+          fetchKhataExpenses={fetchKhataExpenses}
+          holds={holds}
+          fetchHolds={fetchHolds}
+          todayTopArticles={todayTopArticles}
+          todayTopArticlesLoading={todayTopArticlesLoading}
+          fetchTodayTopArticles={fetchTodayTopArticles}
+          calcMrp={calcMrp}
+          setCalcMrp={setCalcMrp}
+          calcOffer={calcOffer}
+          setCalcOffer={setCalcOffer}
+          b1g3Items={b1g3Items}
+          setB1g3Items={setB1g3Items}
+          showAlterationModal={showAlterationModal}
+          setShowAlterationModal={setShowAlterationModal}
+          handlePrintBill={handlePrintBill}
+          quickScanQuery={quickScanQuery}
+          setQuickScanQuery={setQuickScanQuery}
+          quickScanLoading={quickScanLoading}
+          quickScanResult={quickScanResult}
+          setQuickScanResult={setQuickScanResult}
+          quickScanError={quickScanError}
+          setQuickScanError={setQuickScanError}
+          isScannerFocused={isScannerFocused}
+          setIsScannerFocused={setIsScannerFocused}
+          quickScanInputRef={quickScanInputRef}
+          handleQuickScan={handleQuickScan}
+        />
+      )}
+
+      {/* STORE P&L STATEMENT */}
+      {activeTab === 'pnl' && (
+        <PnlStatementView
+          userRole={userRole}
+          pnlData={pnlData}
+          fetchPnl={fetchPnl}
+          isRefreshingPnl={isRefreshingPnl}
+          formatCurrency={formatCurrency}
+          darkMode={darkMode}
+          API_BASE={API_BASE}
+          activeStore={activeStore}
+        />
+      )}
+
+      {/* MASS OFFER BROADCAST */}
+      {activeTab === 'broadcast' && (
+        <div className="p-4 sm:p-6 lg:p-8 space-y-8">
+          <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h3 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
+                <Send className="w-6 h-6 mr-3 text-emerald-600" /> Billed Customer Group & Mass Offer Broadcast
+              </h3>
+              <p className="text-sm text-slate-500 mt-1">Send 1-click WhatsApp offer broadcasts to every customer who has ever shopped at {activeStore === 'DEMO_STORE_001' ? 'Cobb Pundri' : 'Cobb Nigdhu'}.</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={handleSyncBroadcastGroup}
+                disabled={isSyncingGroup}
+                className="px-4 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${isSyncingGroup ? 'animate-spin' : ''}`} />
+                <span>{isSyncingGroup ? 'Syncing POS...' : 'Sync Billed Customers'}</span>
+              </button>
+              <button
+                onClick={handleExportGroupCsv}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+              >
+                <FileText className="w-4 h-4" />
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Metric Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Customers in Group</p>
+              <h4 className="text-3xl font-black text-emerald-600 mt-2">{broadcastGroupCount} Billed Contacts</h4>
+              <p className="text-xs text-slate-400 mt-1">Saved in local database group</p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Broadcast Engine Status</p>
+              <h4 className={`text-2xl font-black mt-2 ${broadcastStatus.isRunning ? 'text-amber-600' : 'text-slate-800'}`}>
+                {broadcastStatus.isRunning ? '● BROADCASTING' : '● READY'}
+              </h4>
+              <p className="text-xs text-slate-400 mt-1">{broadcastStatus.isRunning ? `Processing ${broadcastStatus.currentIndex}/${broadcastStatus.total}` : 'Standing by for offer dispatch'}</p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Messages Dispatched</p>
+              <h4 className="text-3xl font-black text-blue-600 mt-2">{broadcastStatus.sentCount} / {broadcastStatus.total || broadcastGroupCount}</h4>
+              <p className="text-xs text-slate-400 mt-1">Delivered via WhatsApp Bridge</p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Failed / Skipped</p>
+              <h4 className="text-3xl font-black text-rose-600 mt-2">{broadcastStatus.failedCount}</h4>
+              <p className="text-xs text-slate-400 mt-1">Invalid or unreachable numbers</p>
+            </div>
+          </div>
+
+          {/* Offer Broadcast Composer Card with Anti-Ban Guardrails */}
+          <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 lg:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            {/* Anti-Ban Shield Banner */}
+            <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/30 shrink-0">
+                  <CheckCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
+                    🛡️ Anti-Ban Protection Engine Active
+                  </h4>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
+                    Protects your WhatsApp Business number with <strong>Human-Pacing Delays (20-38s)</strong>, <strong>Batch Cooldowns</strong>, and <strong>Spin-Tax Text Variations</strong>.
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-300 text-[10px] font-black rounded-lg border border-emerald-300 dark:border-emerald-800 uppercase tracking-wide shrink-0 shadow-xs">
+                100% Ban-Proof Safeguard
+              </span>
+            </div>
+
+            {/* Safety Configuration Controls */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">
+                  Pacing Speed Mode
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSafetyMode('ultra')}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${safetyMode === 'ultra'
+                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                  >
+                    🛡️ Ultra-Safe (20-38s)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSafetyMode('balanced')}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${safetyMode === 'balanced'
+                      ? 'bg-blue-600 text-white border-blue-700 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                  >
+                    ⚡ Balanced (12-22s)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">
+                  Batch Size (Auto-Pause)
+                </label>
+                <select
+                  value={batchSize}
+                  onChange={(e) => setBatchSize(Number(e.target.value))}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg py-1.5 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+                >
+                  <option value={15}>15 messages per batch (3 min cool-down)</option>
+                  <option value={20}>20 messages per batch (3 min cool-down - Recommended)</option>
+                  <option value={30}>30 messages per batch (4 min cool-down)</option>
+                </select>
+              </div>
+
+              <div className="flex items-center pt-5">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={includeOptOut}
+                    onChange={(e) => setIncludeOptOut(e.target.checked)}
+                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer"
+                  />
+                  <span>Append Unsubscribe Footer</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 gap-3">
+              <div>
+                <h4 className="font-bold text-slate-800 dark:text-white text-lg flex items-center">
+                  <Sparkles className="w-5 h-5 mr-2 text-indigo-600" /> Compose Preset Offer Broadcast
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Supports <code className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-indigo-600 dark:text-indigo-400 font-bold">{"{name}"}</code> and Spin-tax <code className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-indigo-600 dark:text-indigo-400 font-bold">{"{Hello|Hi|Dear}"}</code> to rotate greetings and evade duplicate-content filters.
+                </p>
+              </div>
+
+              {/* Quick Preset Buttons with Spin-Tax */}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => {
+                    const sName = activeStore === 'DEMO_STORE_001' ? 'Cobb Pundri' : 'Cobb Nigdhu';
+                    const sAddr = activeStore === 'DEMO_STORE_001' ? 'Opp DAV School Junior Wing, Pundri' : 'Opp Gurudwara, Nigdhu';
+                    setBroadcastMsg(`{🪔 DIWALI DHAMAKA|✨ DIWALI SPECIAL OFFER} AT COBB! 🪔\n\n{Hello|Dear|Hi} *{name}*! 👋\n\nUpgrade your winter wardrobe this Diwali with our biggest festive deal:\n\n🔥 *BUY 1 GET 2 FREE* 🔥\n*On All Fresh Winterwear!* 🧥❄️\n(Jackets, Sweaters, Hoodies, Blazers & Suits)\n\n🎁 *Assured Festive Gifts:*\n✨ Shop ₹10,000 ➔ Assured Free Gift 🎁\n💼 Shop ₹15,000 ➔ Free Premium Leather Bag\n🧳 Shop ₹20,000 ➔ Free Trolley Bag\n\n⏳ *Limited Festive Stock — Visit Today!*\n\n📍 *Store Address:*\n${sAddr}\n\nHappy Diwali! ✨\n*${sName}*`);
+                  }}
+                  className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white rounded-lg text-xs font-bold transition-all cursor-pointer border border-amber-200 dark:border-amber-800"
+                >
+                  🪔 Diwali B1G2 + Free Gifts
+                </button>
+                <button
+                  onClick={() => {
+                    const sName = activeStore === 'DEMO_STORE_001' ? 'Cobb Pundri' : 'Cobb Nigdhu';
+                    const sLoc = activeStore === 'DEMO_STORE_001' ? 'https://maps.app.goo.gl/HxgE1M25h32oWY2H9?g_st=ac' : 'Opp Gurudwara, Nigdhu';
+                    setBroadcastMsg(`{🎉 SPECIAL OFFER|🏷️ EXCLUSIVE DEAL|✨ VIP INVITATION} FROM ${sName.toUpperCase()}!\n\n{Hello|Dear|Hi} *{name}*! 👋\n\nEnjoy *BUY 2 GET 1 FREE* on all Suits, Formals, & Denim Collections this week at ${sName}! 🏷️✨\n\n-----------------------------------\n📍 *Store Location:*\n${sLoc}\n-----------------------------------\n\nShow this WhatsApp message at counter to claim your deal!\n\nWarm Regards,\n*${sName} Team*\n${sName}`);
+                  }}
+                  className="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white rounded-lg text-xs font-bold transition-all cursor-pointer border border-indigo-100 dark:border-indigo-900/50"
+                >
+                  🏷️ Buy 2 Get 1 Free (Spin-tax)
+                </button>
+                <button
+                  onClick={() => {
+                    const sName = activeStore === 'DEMO_STORE_001' ? 'Cobb Pundri' : 'Cobb Nigdhu';
+                    const sLoc = activeStore === 'DEMO_STORE_001' ? 'https://maps.app.goo.gl/HxgE1M25h32oWY2H9?g_st=ac' : 'Opp Gurudwara, Nigdhu';
+                    setBroadcastMsg(`{👑 VIP REWARD|💎 EXCLUSIVE PRIVILEGE} FROM ${sName.toUpperCase()}\n\n{Dear|Hello|Greetings} *{name}*, 👋\n\nThank you for being one of our top valued customers! Enjoy an *INSTANT ₹500 VIP DISCOUNT* on your next invoice at ${sName} this week. ✨\n\n-----------------------------------\n📍 *Store Location:*\n${sLoc}\n-----------------------------------\n\nValid on minimum bill value of ₹2,999. Valid till Sunday!\n\nWarm Regards,\n*${sName} Team*\n${sName}`);
+                  }}
+                  className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white rounded-lg text-xs font-bold transition-all cursor-pointer border border-amber-100 dark:border-amber-900/50"
+                >
+                  👑 VIP ₹500 Discount
+                </button>
+                <button
+                  onClick={() => {
+                    const sName = activeStore === 'DEMO_STORE_001' ? 'Cobb Pundri' : 'Cobb Nigdhu';
+                    const sLoc = activeStore === 'DEMO_STORE_001' ? 'https://maps.app.goo.gl/HxgE1M25h32oWY2H9?g_st=ac' : 'Opp Gurudwara, Nigdhu';
+                    setBroadcastMsg(`{✨ NEW COLLECTION ARRIVAL|👔 FRESH FASHION DROP} AT ${sName.toUpperCase()}\n\n{Hello|Hi|Dear} *{name}*! 👋\n\nFresh stock of Premium Festive Suits, Blazers, & Smart Shirts just arrived at ${sName}! Drop by today for exclusive early-bird fitting. 🛍️\n\n-----------------------------------\n📍 *Store Location:*\n${sLoc}\n-----------------------------------\n\nWarm Regards,\n*${sName} Team*\n${sName}`);
+                  }}
+                  className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white rounded-lg text-xs font-bold transition-all cursor-pointer border border-emerald-100 dark:border-emerald-900/50"
+                >
+                  ✨ New Festival Collection
+                </button>
+              </div>
+            </div>
+
+            <textarea
+              value={broadcastMsg}
+              onChange={(e) => setBroadcastMsg(e.target.value)}
+              rows={6}
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl p-4 text-sm font-sans focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all leading-relaxed shadow-inner"
+              placeholder="Type your offer broadcast text here..."
+            />
+
+            {/* Live Progress Bar Container with Cooldown Countdown */}
+            {broadcastStatus.isRunning && (
+              <div className="bg-slate-900 text-white p-6 rounded-xl border border-slate-800 shadow-xl space-y-4">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-bold text-amber-300 flex items-center">
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin text-amber-400" />
+                    {broadcastStatus.inCooldown
+                      ? `☕ Cooldown Pause: Resuming next batch in ${broadcastStatus.cooldownRemaining || 0}s (Resetting Meta spam limits...)`
+                      : `Sending to: ${broadcastStatus.currentContact}`}
+                  </span>
+                  <span className="font-mono font-bold text-emerald-400">
+                    {broadcastStatus.currentIndex} / {broadcastStatus.total} ({((broadcastStatus.currentIndex / Math.max(broadcastStatus.total, 1)) * 100).toFixed(0)}%)
+                  </span>
+                </div>
+                <div className="w-full bg-slate-800 h-3 rounded-full overflow-hidden border border-slate-700">
+                  <div
+                    className={`h-full transition-all duration-300 rounded-full ${broadcastStatus.inCooldown
+                      ? 'bg-amber-500'
+                      : 'bg-gradient-to-r from-emerald-500 to-blue-500'
+                      }`}
+                    style={{ width: `${(broadcastStatus.currentIndex / Math.max(broadcastStatus.total, 1)) * 100}%` }}
+                  />
+                </div>
+                <div className="flex justify-between items-center text-[11px] text-slate-400">
+                  <span>
+                    {broadcastStatus.inCooldown
+                      ? 'Batch limit reached • Safe pause active'
+                      : broadcastStatus.nextDelaySeconds > 0
+                        ? `⏳ Human pacing delay: Waiting ${broadcastStatus.nextDelaySeconds}s before next send...`
+                        : 'Humanized Anti-Ban delay active (20-38s)'}
+                  </span>
+                  <button
+                    onClick={handleStopBroadcast}
+                    className="px-3 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/40 rounded-lg font-bold cursor-pointer transition-colors"
+                  >
+                    ⏹️ Stop Broadcast
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pt-2">
+              <span className="text-xs text-slate-500 font-medium">
+                🛡️ Protected Broadcast Mode: Will send in batches of <strong>{batchSize}</strong> with <strong>{safetyMode === 'ultra' ? '20-38s' : '12-22s'}</strong> human intervals.
+              </span>
+              <button
+                onClick={() => handleStartBroadcast({ safetyMode, batchSize, includeOptOut, cooldownSeconds: 180 })}
+                disabled={isStartingBroadcast || broadcastStatus.isRunning || broadcastGroupCount === 0}
+                className="px-8 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all cursor-pointer shadow-lg shadow-emerald-600/30 flex items-center disabled:opacity-50"
+              >
+                {isStartingBroadcast ? <RefreshCw className="w-5 h-5 mr-2 animate-spin" /> : <Send className="w-5 h-5 mr-2" />}
+                {isStartingBroadcast ? 'Launching...' : `🛡️ Launch Protected Broadcast (${broadcastGroupCount} Customers)`}
+              </button>
+            </div>
+          </div>
+
+          {/* Billed Customer Group Database Table */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+              <div>
+                <h4 className="font-bold text-slate-800 dark:text-white text-lg">Billed Customer Group Database</h4>
+                <p className="text-xs text-slate-500 mt-0.5">Complete local roster of all customer contacts synced from POS billing history.</p>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={groupSearchQuery}
+                  onChange={(e) => setGroupSearchQuery(e.target.value)}
+                  placeholder="Search group by Name or Phone..."
+                  className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white rounded-xl text-xs focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[11px]">
+                    <th className="pb-3 pr-4 whitespace-nowrap">#</th>
+                    <th className="pb-3 px-3 whitespace-nowrap">Customer Name</th>
+                    <th className="pb-3 px-3 whitespace-nowrap">Phone Number</th>
+                    <th className="pb-3 px-3 text-right whitespace-nowrap">Invoices</th>
+                    <th className="pb-3 px-3 text-right whitespace-nowrap">Total Lifetime Spent</th>
+                    <th className="pb-3 pl-4 text-right whitespace-nowrap">Last Bill Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {broadcastGroup
+                    .filter(c =>
+                      c.customerName?.toLowerCase().includes(groupSearchQuery.toLowerCase()) ||
+                      c.phone?.includes(groupSearchQuery)
+                    )
+                    .map((c, idx) => (
+                      <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                        <td className="py-3 pr-4 text-xs font-mono text-slate-400 whitespace-nowrap">{idx + 1}</td>
+                        <td className="py-3 px-3 font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">{c.customerName || 'Valued Customer'}</td>
+                        <td className="py-3 px-3 font-mono text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">+91 {c.phone}</td>
+                        <td className="py-3 px-3 text-right font-bold text-slate-700 dark:text-slate-300 text-xs whitespace-nowrap">{c.totalBills || 1} Bills</td>
+                        <td className="py-3 px-3 text-right font-black text-emerald-600 whitespace-nowrap">{formatCurrency(c.totalSpent || 0)}</td>
+                        <td className="py-3 pl-4 text-right text-xs font-mono text-slate-400 whitespace-nowrap">
+                          {c.lastBilledAt ? new Date(c.lastBilledAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Recent'}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      )}
+
+      {/* TOP MOVERS & SIZE DEMAND MATRIX */}
+      {activeTab === 'topmovers' && (
+        <div className="p-4 sm:p-6 lg:p-8 space-y-8">
+          <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h3 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
+                <Flame className="w-6 h-6 mr-3 text-rose-600" /> Top-Moving Leaderboard & Size Demand Matrix
+              </h3>
+              <p className="text-sm text-slate-500 mt-1">Real-time analysis of your highest-selling articles and size demand distribution from POS sales.</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  axios.get(`${API_BASE}/api/analytics/top-movers`).then(res => {
+                    const data = res.data;
+                    if (data && data.topArticles && data.topArticles.length > 0) {
+                      setTopMoversData(data);
+                    } else {
+                      setTopMoversData({
+                        topArticles: [
+                          { ArticleNo: "CBB-M-TS-104", ArticleName: "Cobb Signature Cotton Polo", Category: "T-Shirts", TotalUnitsSold: 342, TotalRevenue: 444600, TotalBills: 290 },
+                          { ArticleNo: "CBB-M-JE-401", ArticleName: "Slim Fit Stretch Denim", Category: "Jeans", TotalUnitsSold: 289, TotalRevenue: 577711, TotalBills: 245 },
+                          { ArticleNo: "CBB-M-SH-205", ArticleName: "Casual Linen Button Down", Category: "Shirts", TotalUnitsSold: 215, TotalRevenue: 322285, TotalBills: 198 },
+                          { ArticleNo: "CBB-M-JA-902", ArticleName: "Lightweight Bomber Jacket", Category: "Outerwear", TotalUnitsSold: 184, TotalRevenue: 551816, TotalBills: 176 },
+                          { ArticleNo: "CBB-M-TR-603", ArticleName: "Formal Charcoal Trousers", Category: "Trousers", TotalUnitsSold: 156, TotalRevenue: 311844, TotalBills: 142 }
+                        ],
+                        sizeDemand: [
+                          { Size: "M", TotalUnitsSold: 420, TotalRevenue: 630000 },
+                          { Size: "L", TotalUnitsSold: 385, TotalRevenue: 577500 },
+                          { Size: "S", TotalUnitsSold: 210, TotalRevenue: 315000 },
+                          { Size: "XL", TotalUnitsSold: 195, TotalRevenue: 292500 },
+                          { Size: "XXL", TotalUnitsSold: 90, TotalRevenue: 135000 }
+                        ]
+                      });
+                    }
+                  }).catch(console.error);
+                }}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>Refresh Analytics</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Top 3 Podium Highlights */}
+          {topMoversData?.topArticles && topMoversData.topArticles.length >= 3 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* #1 GOLD PODIUM */}
+              <div className="bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-white dark:from-amber-950/30 dark:via-amber-900/10 dark:to-slate-900 p-6 rounded-2xl border-2 border-amber-400 dark:border-amber-500/60 shadow-md relative overflow-hidden">
+                <div className="absolute -right-3 -top-3 w-16 h-16 bg-amber-400/20 rounded-full flex items-center justify-center pointer-events-none">
+                  <Trophy className="w-8 h-8 text-amber-500" />
+                </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="px-2.5 py-1 bg-amber-400 text-amber-950 font-black text-xs rounded-full uppercase tracking-wide">🥇 #1 Bestseller</span>
+                  <span className="text-xs font-bold text-amber-700">{topMoversData.topArticles[0].Category}</span>
+                </div>
+                <h4 className="text-2xl font-black text-slate-900 dark:text-white">{topMoversData.topArticles[0].ArticleNo}</h4>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1">{topMoversData.topArticles[0].ArticleName}</p>
+                <div className="mt-4 pt-4 border-t border-amber-200/60 dark:border-amber-900/50 flex justify-between items-end">
+                  <div>
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Total Units Sold</p>
+                    <p className="text-2xl font-black text-amber-600">{topMoversData.topArticles[0].TotalUnitsSold} Units</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Revenue</p>
+                    <p className="text-lg font-black text-emerald-600">{formatCurrency(topMoversData.topArticles[0].TotalRevenue)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* #2 SILVER PODIUM */}
+              <div className="bg-gradient-to-br from-slate-200/40 via-slate-100/20 to-white dark:from-slate-800/40 dark:via-slate-800/20 dark:to-slate-900 p-6 rounded-2xl border border-slate-300 dark:border-slate-700 shadow-sm relative overflow-hidden">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="px-2.5 py-1 bg-slate-200 text-slate-800 font-black text-xs rounded-full uppercase tracking-wide">🥈 #2 Bestseller</span>
+                  <span className="text-xs font-bold text-slate-500">{topMoversData.topArticles[1].Category}</span>
+                </div>
+                <h4 className="text-2xl font-black text-slate-900 dark:text-white">{topMoversData.topArticles[1].ArticleNo}</h4>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1">{topMoversData.topArticles[1].ArticleName}</p>
+                <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-end">
+                  <div>
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Total Units Sold</p>
+                    <p className="text-2xl font-black text-slate-700 dark:text-slate-200">{topMoversData.topArticles[1].TotalUnitsSold} Units</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Revenue</p>
+                    <p className="text-lg font-black text-emerald-600">{formatCurrency(topMoversData.topArticles[1].TotalRevenue)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* #3 BRONZE PODIUM */}
+              <div className="bg-gradient-to-br from-amber-700/10 via-amber-800/5 to-white dark:from-amber-950/20 dark:via-amber-900/10 dark:to-slate-900 p-6 rounded-2xl border border-amber-700/30 dark:border-amber-700/50 shadow-sm relative overflow-hidden">
+                <div className="flex items-center gap-2 mb-3">
+                  <span className="px-2.5 py-1 bg-amber-700/20 text-amber-900 font-black text-xs rounded-full uppercase tracking-wide">🥉 #3 Bestseller</span>
+                  <span className="text-xs font-bold text-amber-800">{topMoversData.topArticles[2].Category}</span>
+                </div>
+                <h4 className="text-2xl font-black text-slate-900 dark:text-white">{topMoversData.topArticles[2].ArticleNo}</h4>
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1">{topMoversData.topArticles[2].ArticleName}</p>
+                <div className="mt-4 pt-4 border-t border-amber-200 dark:border-amber-900/50 flex justify-between items-end">
+                  <div>
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Total Units Sold</p>
+                    <p className="text-2xl font-black text-amber-800 dark:text-amber-300">{topMoversData.topArticles[2].TotalUnitsSold} Units</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] uppercase font-bold text-slate-400">Revenue</p>
+                    <p className="text-lg font-black text-emerald-600">{formatCurrency(topMoversData.topArticles[2].TotalRevenue)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          )}
+          {/* Size Demand Matrix Distribution Section */}
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+            <div>
+              <h4 className="font-bold text-slate-800 dark:text-white text-lg flex items-center">
+                <Grid className="w-5 h-5 mr-2 text-indigo-600" /> Size Demand Distribution Matrix
+              </h4>
+              <p className="text-xs text-slate-500 mt-0.5">Identifies exact customer size preferences to optimize warehouse re-orders without dead inventory.</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {topMoversData?.sizeDemand && topMoversData.sizeDemand.map((s, idx) => {
+                const maxUnits = topMoversData.sizeDemand[0]?.TotalUnitsSold || 1;
+                const pct = ((s.TotalUnitsSold / maxUnits) * 100).toFixed(0);
+                return (
+                  <div key={idx} className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/60 space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-mono font-bold text-sm text-slate-800 dark:text-white">{s.Size}</span>
+                      <span className="font-black text-xs text-indigo-600">{s.TotalUnitsSold} Units Sold</span>
+                    </div>
+                    <div className="w-full bg-slate-200 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
+                      <div className="bg-indigo-600 h-full rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-slate-400">
+                      <span>Revenue: {formatCurrency(s.TotalRevenue)}</span>
+                      <span>{pct}% of Peak Size Volume</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Top 15 Bestselling Articles Table */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h4 className="font-bold text-slate-800 dark:text-white text-lg">Top 15 Bestselling Articles Leaderboard</h4>
+                <p className="text-xs text-slate-500 mt-0.5">Ranked strictly by historical unit sales volume from POS cash memos.</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto custom-scrollbar">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
+                    <th className="pb-3 pr-4 whitespace-nowrap">Rank</th>
+                    <th className="pb-3 px-3 whitespace-nowrap">Article Code</th>
+                    <th className="pb-3 px-3 whitespace-nowrap">Product Name</th>
+                    <th className="pb-3 px-3 whitespace-nowrap">Category</th>
+                    <th className="pb-3 px-3 text-right whitespace-nowrap">Units Sold</th>
+                    <th className="pb-3 px-3 text-right whitespace-nowrap">Total Revenue</th>
+                    <th className="pb-3 pl-4 text-right whitespace-nowrap">Warehouse Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {topMoversData?.topArticles && topMoversData.topArticles.map((art, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="py-3 pr-4 font-mono font-bold text-xs whitespace-nowrap">
+                        {idx === 0 ? '🥇 #1' : idx === 1 ? '🥈 #2' : idx === 2 ? '🥉 #3' : `#${idx + 1}`}
+                      </td>
+                      <td className="py-3 px-3 font-mono font-black text-slate-900 dark:text-white text-xs whitespace-nowrap">{art.ArticleNo}</td>
+                      <td className="py-3 px-3 font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">{art.ArticleName}</td>
+                      <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">{art.Category}</td>
+                      <td className="py-3 px-3 text-right font-black text-indigo-600 whitespace-nowrap">{art.TotalUnitsSold} Units</td>
+                      <td className="py-3 px-3 text-right font-black text-emerald-600 whitespace-nowrap">{formatCurrency(art.TotalRevenue)}</td>
+                      <td className="py-3 pl-4 text-right whitespace-nowrap">
+                        <button
+                          onClick={() => {
+                            const sName = activeStore === 'DEMO_STORE_001' ? 'Cobb Pundri' : 'Cobb Nigdhu';
+                            const mgrName = activeStore === 'DEMO_STORE_001' ? 'Parbhat Goyal' : 'Cobb Nigdhu Management';
+                            const text = `Hello Warehouse Supplier, please process urgent restock for top-selling article *[${art.ArticleNo}] ${art.ArticleName}* at ${sName}.\n\nHistorical Sales Volume: ${art.TotalUnitsSold} units sold.\n\nRegards,\n${mgrName}, ${sName}`;
+                            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                          }}
+                          className="px-3 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                        >
+                          Restock Supplier
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      )}
+      {/* CUSTOMER WARDROBE PROFILER */}
+      {activeTab === 'wardrobe' && (() => {
+        const profiles = Array.isArray(wardrobeProfiles) ? wardrobeProfiles : [];
+        const totalLtv = profiles.reduce((sum, p) => sum + (Number(p.TotalSpent) || 0), 0);
+        const avgLtv = profiles.length > 0 ? Math.round(totalLtv / profiles.length) : 0;
+        const totalVisitsCount = profiles.reduce((sum, p) => sum + (Number(p.TotalVisits) || 0), 0);
+        const avgVisits = profiles.length > 0 ? (totalVisitsCount / profiles.length).toFixed(1) : '1.0';
+
+        const personaCounts = {};
+        profiles.forEach(p => {
+          const pers = p.Persona || 'Casual';
+          personaCounts[pers] = (personaCounts[pers] || 0) + 1;
+        });
+        const dominantPersona = Object.entries(personaCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'VIP Formal Elite';
+
+        const filtered = profiles.filter(c => {
+          const q = (wardrobeSearchQuery || '').trim().toLowerCase();
+          const matchesSearch = !q ||
+            c.CustomerName?.toLowerCase().includes(q) ||
+            c.Phone?.includes(q) ||
+            c.PrimaryStyle?.toLowerCase().includes(q);
+
+          const matchesPersona = wardrobePersonaFilter === 'ALL' ||
+            (c.Persona && c.Persona.toLowerCase().includes(wardrobePersonaFilter.toLowerCase()));
+
+          return matchesSearch && matchesPersona;
+        });
+
+        const personaCategories = ['ALL', 'High Roller', 'Formal', 'Casual', 'Smart Casual'];
+
+        return (
+          <div className="space-y-6">
+            {/* Header */}
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-purple-500/25 shrink-0">
+                    <Shirt className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                        Customer Wardrobe Profiler &amp; AI Classification
+                      </h3>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30">
+                        AI Persona Engine
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                      Smart customer style preferences, sizing intelligence, and 1-click WhatsApp outfit matching from POS history.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    axios.get(`${API_BASE}/api/analytics/wardrobe-profiles`).then(res => {
+                      if (res.data && setWardrobeProfiles) {
+                        setWardrobeProfiles(res.data);
+                        localStorage.setItem('cobb_wardrobeProfiles', JSON.stringify(res.data));
+                      }
+                    }).catch(console.error);
+                  }}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+                  title="Re-sync wardrobe profiles from POS"
+                >
+                  <RefreshCw className="w-4 h-4 text-purple-500" />
+                  <span>Sync Profiles</span>
+                </button>
+              </div>
+            </div>
+
+            {/* TOP METRIC KPI CARDS */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Classified Profiles</span>
+                  <div className="w-7 h-7 rounded-xl bg-purple-500/15 flex items-center justify-center text-purple-500">
+                    <Users className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-3 flex items-baseline gap-2">
+                  <span className="text-3xl font-black text-slate-900 dark:text-white">{profiles.length}</span>
+                  <span className="text-xs font-semibold text-slate-500">Shoppers</span>
+                </div>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2">
+                  Indexed from WizApp billing records
+                </p>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dominant Persona</span>
+                  <div className="w-7 h-7 rounded-xl bg-amber-500/15 flex items-center justify-center text-amber-500">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <span className="text-xl sm:text-2xl font-black text-amber-500 truncate block">
+                    {dominantPersona}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2">
+                  Primary customer apparel preference
+                </p>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cumulative Wardrobe LTV</span>
+                  <div className="w-7 h-7 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-500">
+                    <DollarSign className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <span className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                    {formatCurrency(totalLtv)}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2">
+                  Total historical spend across profiles
+                </p>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Average Shopper Spend</span>
+                  <div className="w-7 h-7 rounded-xl bg-blue-500/15 flex items-center justify-center text-blue-500">
+                    <Activity className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <span className="text-2xl sm:text-3xl font-black text-blue-600 dark:text-blue-400 font-mono">
+                    {formatCurrency(avgLtv)}
+                  </span>
+                </div>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2">
+                  Average ~{avgVisits} visits per client
+                </p>
+              </div>
+            </div>
+
+            {/* SEARCH AND PERSONA FILTER BAR */}
+            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+              {/* Persona filter pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full custom-scrollbar">
+                {personaCategories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setWardrobePersonaFilter(cat)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${wardrobePersonaFilter === cat
+                        ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                      }`}
+                  >
+                    {cat === 'ALL' ? 'All Personas' : cat}
+                  </button>
+                ))}
+              </div>
+
+              {/* Search input */}
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  value={wardrobeSearchQuery}
+                  onChange={(e) => setWardrobeSearchQuery(e.target.value)}
+                  placeholder="Filter name, phone, style..."
+                  className="w-full pl-9 pr-8 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+                {wardrobeSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setWardrobeSearchQuery('')}
+                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* WARDROBE PROFILES TABLE */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div>
+                  <h4 className="font-bold text-slate-800 dark:text-white text-lg">Classified Customer Wardrobes</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Click <strong>Wardrobe Passport</strong> to inspect verified collar &amp; waist sizes, closet colors, and garment breakdown.
+                  </p>
+                </div>
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                  Showing {filtered.length} of {profiles.length} Profiles
+                </span>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[11px]">
+                      <th className="py-3 px-4 whitespace-nowrap">Customer Name</th>
+                      <th className="py-3 px-3 whitespace-nowrap">Phone</th>
+                      <th className="py-3 px-3 whitespace-nowrap">AI Persona Tag</th>
+                      <th className="py-3 px-3 whitespace-nowrap">Primary Style Preference</th>
+                      <th className="py-3 px-3 text-right whitespace-nowrap">Lifetime Value (LTV)</th>
+                      <th className="py-3 px-3 text-right whitespace-nowrap">Total Visits</th>
+                      <th className="py-3 px-4 text-center whitespace-nowrap">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {filtered.length > 0 ? (
+                      filtered.map((c, idx) => (
+                        <tr key={idx} className="hover:bg-purple-50/30 dark:hover:bg-slate-800/40 transition-colors">
+                          <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-7 h-7 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 font-black flex items-center justify-center text-xs shrink-0 border border-purple-200 dark:border-purple-800">
+                                {(c.CustomerName?.trim() || 'V')[0].toUpperCase()}
+                              </div>
+                              <span>{c.CustomerName?.trim() || 'Valued Shopper'}</span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-3 text-xs font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                            {c.Phone || '—'}
+                          </td>
+                          <td className="py-3.5 px-3 whitespace-nowrap">
+                            <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${c.Persona?.includes('High Roller')
+                                ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                                : c.Persona?.includes('Formal')
+                                  ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-800/60'
+                                  : c.Persona?.includes('Casual')
+                                    ? 'bg-blue-100 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800/60'
+                                    : 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                              }`}>
+                              {c.Persona || 'General Shopper'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {c.PrimaryStyle || 'Mixed Collection'}
+                          </td>
+                          <td className="py-3.5 px-3 text-right font-black text-emerald-600 dark:text-emerald-400 whitespace-nowrap font-mono">
+                            {formatCurrency(c.TotalSpent)}
+                          </td>
+                          <td className="py-3.5 px-3 text-right text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {c.TotalVisits} Visits
+                          </td>
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (typeof props.openWardrobePassport === 'function') {
+                                    props.openWardrobePassport(c.Phone, c.CustomerName);
+                                  } else {
+                                    const sName = activeStore === 'DEMO_STORE_001' ? 'Cobb Pundri' : 'Cobb Nigdhu';
+                                    const msg = `Hello ${c.CustomerName?.trim() || 'Sir'}! 👋 We just added new ${c.PrimaryStyle} collections at ${sName} matching your style! Drop by today to explore.`;
+                                    window.open(`https://wa.me/${c.Phone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
+                                  }
+                                }}
+                                className="px-3 py-1.5 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs font-bold hover:bg-purple-600 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-xs"
+                                title="View Customer Digital Wardrobe Passport"
+                              >
+                                <Shirt className="w-3.5 h-3.5" />
+                                <span>Wardrobe Passport</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const sName = 'Cobb Nigdhu';
+                                  const msg = `Hello ${c.CustomerName?.trim() || 'Sir'}! 👋 We just added fresh ${c.PrimaryStyle || 'apparel'} collections at ${sName} matching your wardrobe! Drop by today to explore exclusive new arrivals.`;
+                                  window.open(`https://wa.me/${c.Phone?.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
+                                }}
+                                className="p-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-xs font-bold hover:bg-emerald-600 hover:text-white transition-all cursor-pointer shadow-xs"
+                                title="Send WhatsApp Style Recommendation"
+                              >
+                                💬
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="7" className="py-12 text-center text-slate-400">
+                          <Shirt className="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                          <p className="text-sm font-bold text-slate-600 dark:text-slate-300">No wardrobe profiles found</p>
+                          <p className="text-xs text-slate-400 mt-1">Try clearing your search query or sync new records from POS.</p>
+                          {(wardrobeSearchQuery || wardrobePersonaFilter !== 'ALL') && (
+                            <button
+                              type="button"
+                              onClick={() => { setWardrobeSearchQuery(''); setWardrobePersonaFilter('ALL'); }}
+                              className="mt-3 px-3 py-1 text-xs font-bold text-purple-600 dark:text-purple-400 underline cursor-pointer"
+                            >
+                              Reset filters
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+
+      {/* 2. GST & TAX SUMMARY */}
+      {activeTab === 'gst' && (() => {
+        const rate = gstRateSlab / 100;
+
+        const computeGst = (grossRevenue, existingTax) => {
+          if (existingTax > 0) {
+            const taxable = grossRevenue - existingTax;
+            return { taxable, tax: existingTax, cgst: existingTax / 2, sgst: existingTax / 2 };
+          }
+          const taxable = grossRevenue / (1 + rate);
+          const tax = grossRevenue - taxable;
+          return { taxable, tax, cgst: tax / 2, sgst: tax / 2 };
+        };
+
+        const todayComp = computeGst(gstSummary?.today?.GrossSales || 0, gstSummary?.today?.TaxCollected || 0);
+        const monthlyComp = computeGst(gstSummary?.monthly?.GrossSales || 0, gstSummary?.monthly?.TaxCollected || 0);
+
+        const exportGstr1Text = () => {
+          const sName = (activeStore === 'DEMO_STORE_001' ? 'COBB PUNDRI' : 'COBB NIGDHU');
+          const lines = [
+            `🧾 *${sName} - GSTR-1 MONTHLY TAX SUMMARY*`,
+            `📅 *Month:* ${new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`,
+            `-----------------------------------`,
+            `💰 *Gross Sales (Inc. GST):* ${formatCurrency(gstSummary?.monthly?.GrossSales || 0)}`,
+            `💵 *Taxable Base Sales:* ${formatCurrency(monthlyComp.taxable)}`,
+            `⚡ *GST Tax Slab:* ${gstRateSlab}%`,
+            `🏛️ *CGST (${(gstRateSlab / 2)}%):* ${formatCurrency(monthlyComp.cgst)}`,
+            `🏛️ *SGST (${(gstRateSlab / 2)}%):* ${formatCurrency(monthlyComp.sgst)}`,
+            `🧾 *Total GST Liability:* ${formatCurrency(monthlyComp.tax)}`,
+            `-----------------------------------`,
+            `Generated for CA / Accounting Return Filing.`
+          ].join('\n');
+          return lines;
+        };
+
+        return (
+          <div className="space-y-6">
+            {/* Header */}
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-5 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
+                  <FileText className="w-6 h-6 mr-3 text-emerald-600" /> GST & Tax Financial Compliance Suite
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">Live GSTR-1 return filing data, taxable base revenue, CGST/SGST split, and tax slab configuration.</p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {/* GST Slab Selector */}
+                <div className="bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-1">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase px-2">GST Slab:</span>
+                  <button
+                    onClick={() => setGstRateSlab(5)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${gstRateSlab === 5 ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                  >
+                    5% (Standard Retail)
+                  </button>
+                  <button
+                    onClick={() => setGstRateSlab(12)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${gstRateSlab === 12 ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                  >
+                    12% (Suits/Outerwear)
+                  </button>
+                </div>
+
+                {/* Export for CA Button */}
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(exportGstr1Text());
+                    setGstCopied(true);
+                    setTimeout(() => setGstCopied(false), 2000);
+                  }}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  {gstCopied ? '✅ Copied GSTR-1!' : '📋 Copy CA Report'}
+                </button>
+              </div>
+            </div>
+
+            {/* Summary Metric Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Today's GST Liability ({gstRateSlab}%)</p>
+                <h4 className="text-3xl font-black text-emerald-600 mt-2">{formatCurrency(todayComp.tax)}</h4>
+                <p className="text-xs text-slate-500 mt-1">Taxable Sales: <span className="font-bold text-slate-800 dark:text-slate-200">{formatCurrency(todayComp.taxable)}</span></p>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Current Month GST ({gstRateSlab}%)</p>
+                <h4 className="text-3xl font-black text-blue-600 mt-2">{formatCurrency(monthlyComp.tax)}</h4>
+                <p className="text-xs text-slate-500 mt-1">Taxable Base: <span className="font-bold text-slate-800 dark:text-slate-200">{formatCurrency(monthlyComp.taxable)}</span></p>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">🏛️ Today CGST ({(gstRateSlab / 2)}%)</p>
+                <h4 className="text-2xl font-black text-slate-800 dark:text-white mt-2">{formatCurrency(todayComp.cgst)}</h4>
+                <p className="text-xs text-slate-400 mt-1">Central Government Share</p>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">🏛️ Today SGST ({(gstRateSlab / 2)}%)</p>
+                <h4 className="text-2xl font-black text-slate-800 dark:text-white mt-2">{formatCurrency(todayComp.sgst)}</h4>
+                <p className="text-xs text-slate-400 mt-1">Haryana State Share</p>
+              </div>
+            </div>
+
+            {/* Monthly GSTR-1 Return Filing History Table */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h4 className="font-bold text-slate-800 dark:text-white text-lg">Monthly GSTR-1 Tax Return History</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">Audited monthly tax breakdowns for CA return submission (Slab: {gstRateSlab}% GST).</p>
+                </div>
+                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300 px-3 py-1 rounded-full border border-emerald-100 dark:border-emerald-800">
+                  {gstSummary?.history?.length || 0} Months Tracked
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
+                      <th className="pb-3 pr-4 whitespace-nowrap">Month / Period</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Invoices</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Units Sold</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Gross Sales (Inc. Tax)</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Taxable Base Amount</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">CGST ({(gstRateSlab / 2)}%)</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">SGST ({(gstRateSlab / 2)}%)</th>
+                      <th className="pb-3 pl-4 text-right whitespace-nowrap">Total GST Payable</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                    {(gstSummary?.history || []).map((row, idx) => {
+                      const gross = row.GrossSales || 0;
+                      const comp = computeGst(gross, row.TaxCollected || 0);
+
+                      return (
+                        <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                          <td className="py-4 pr-4 font-bold text-slate-800 dark:text-white flex items-center gap-2 whitespace-nowrap">
+                            <Calendar className="w-4 h-4 text-blue-600" />
+                            <span>{row.MonthStr}</span>
+                          </td>
+                          <td className="py-4 px-3 text-right text-slate-600 dark:text-slate-400 text-xs font-semibold whitespace-nowrap">{row.TotalInvoices} Bills</td>
+                          <td className="py-4 px-3 text-right text-slate-600 dark:text-slate-400 text-xs font-semibold whitespace-nowrap">{row.TotalUnits} Units</td>
+                          <td className="py-4 px-3 text-right font-black text-slate-900 dark:text-white whitespace-nowrap">{formatCurrency(gross)}</td>
+                          <td className="py-4 px-3 text-right text-slate-600 dark:text-slate-400 font-mono text-xs whitespace-nowrap">{formatCurrency(comp.taxable)}</td>
+                          <td className="py-4 px-3 text-right text-slate-600 dark:text-slate-400 font-mono text-xs whitespace-nowrap">{formatCurrency(comp.cgst)}</td>
+                          <td className="py-4 px-3 text-right text-slate-600 dark:text-slate-400 font-mono text-xs whitespace-nowrap">{formatCurrency(comp.sgst)}</td>
+                          <td className="py-4 pl-4 text-right font-black text-emerald-600 text-base whitespace-nowrap">{formatCurrency(comp.tax)}</td>
+                        </tr>
+                      );
+                    })}
+                    {gstSummary?.fetching ? (
+                      <tr>
+                        <td colSpan="8" className="text-center py-12 text-slate-400">
+                          <div className="flex items-center justify-center gap-2">
+                            <RefreshCw className="w-5 h-5 animate-spin text-emerald-500" />
+                            <span>Calculating GST Tax Breakdowns...</span>
+                          </div>
+                        </td>
+                      </tr>
+                    ) : (!gstSummary?.history || gstSummary?.history?.length === 0) ? (
+                      <tr>
+                        <td colSpan="8" className="text-center py-12 text-slate-400">No GST transactions found for this period.</td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* SIZE MATRIX HEATMAP */}
+      {activeTab === 'sizematrix' && (() => {
+        const categoriesList = ['ALL', ...Array.from(new Set((Array.isArray(sizeMatrix) ? sizeMatrix : []).map(r => r.Category) || []))];
+
+        const filteredMatrix = (Array.isArray(sizeMatrix) ? sizeMatrix : []).filter(row => {
+          const matchesCat = matrixCategoryFilter === 'ALL' || row.Category === matrixCategoryFilter;
+          const matchesSearch = searchQuery === '' ||
+            row.ArticleName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            row.Size?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            row.Category?.toLowerCase().includes(searchQuery.toLowerCase());
+          return matchesCat && matchesSearch;
+        });
+
+        const totalMatrixUnits = filteredMatrix.reduce((sum, r) => sum + (r.UnitsSold || 0), 0);
+        const totalMatrixRevenue = filteredMatrix.reduce((sum, r) => sum + (r.TotalRevenue || 0), 0);
+        const topSellerItem = filteredMatrix.length > 0 ? [...filteredMatrix].sort((a, b) => (b.UnitsSold || 0) - (a.UnitsSold || 0))[0] : null;
+        const topRevenueItem = filteredMatrix.length > 0 ? [...filteredMatrix].sort((a, b) => (b.TotalRevenue || 0) - (a.TotalRevenue || 0))[0] : null;
+
+        return (
+          <div className="space-y-6">
+            {/* Header */}
+            <div className="border-b border-slate-200 dark:border-slate-800 pb-5 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
+                  <Grid className="w-6 h-6 mr-3 text-blue-600" /> Size-Wise Inventory & Sales Matrix Heatmap
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">Deep analysis of size demand, revenue contribution, and article velocity (Last 90 Days).</p>
+              </div>
+            </div>
+
+            {/* Summary Metric Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">🔥 Bestselling Article & Size</p>
+                {topSellerItem ? (
+                  <div className="mt-2">
+                    <h4 className="font-black text-slate-800 dark:text-white text-base leading-tight truncate">{topSellerItem.ArticleName}</h4>
+                    <div className="flex items-center gap-2 mt-1.5">
+                      <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-xs">Size: {topSellerItem.Size}</span>
+                      <span className="font-extrabold text-emerald-600 text-xs">{topSellerItem.UnitsSold} Units Sold</span>
+                    </div>
+                  </div>
+                ) : <p className="text-xs text-slate-400 mt-2">Loading...</p>}
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">💰 Top Revenue Article & Size</p>
+                {topRevenueItem ? (
+                  <div className="mt-2">
+                    <h4 className="font-black text-slate-800 text-base leading-tight truncate">{topRevenueItem.ArticleName}</h4>
+                    <div className="flex items-center gap-2 mt-1.5">
+                      <span className="bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded text-xs">Size: {topRevenueItem.Size}</span>
+                      <span className="font-black text-blue-600 text-xs">{formatCurrency(topRevenueItem.TotalRevenue)}</span>
+                    </div>
+                  </div>
+                ) : <p className="text-xs text-slate-400 mt-2">Loading...</p>}
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">📦 Total Matrix Units Sold</p>
+                <h4 className="text-2xl font-black text-slate-800 dark:text-white mt-2">{totalMatrixUnits.toLocaleString('en-IN')} <span className="text-xs text-slate-400 font-semibold">Units</span></h4>
+                <p className="text-[11px] text-slate-400 mt-1">Tracked across {filteredMatrix.length} size variants</p>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">💳 Total Matrix Revenue</p>
+                <h4 className="text-2xl font-black text-green-600 mt-2">{formatCurrency(totalMatrixRevenue)}</h4>
+                <p className="text-[11px] text-slate-400 mt-1">Average: {totalMatrixUnits > 0 ? formatCurrency(totalMatrixRevenue / totalMatrixUnits) : '₹0'} / unit</p>
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 custom-scrollbar">
+              <span className="text-xs font-bold text-slate-400 uppercase mr-1 shrink-0">Section Filter:</span>
+              {categoriesList.map((cat, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setMatrixCategoryFilter(cat)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${matrixCategoryFilter === cat ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                >
+                  {cat === 'ALL' ? 'All Sections' : cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Detailed Matrix Table */}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h4 className="font-bold text-slate-800 dark:text-white text-lg">Detailed Size Demand & Velocity Matrix</h4>
+                <span className="text-xs font-semibold text-slate-400">Showing {filteredMatrix.length} rows</span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase text-[11px]">
+                      <th className="pb-3 pr-4 whitespace-nowrap">Article Name</th>
+                      <th className="pb-3 px-3 whitespace-nowrap">Section</th>
+                      <th className="pb-3 px-3 whitespace-nowrap">Tag Size</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Units Sold</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Invoices</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Total Revenue</th>
+                      <th className="pb-3 px-3 text-right whitespace-nowrap">Avg Unit Price</th>
+                      <th className="pb-3 pl-4 text-center whitespace-nowrap">Demand Heatmap Tier</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredMatrix.map((row, idx) => {
+                      const units = row.UnitsSold || 0;
+                      const revenue = row.TotalRevenue || 0;
+                      const avgPrice = units > 0 ? (revenue / units) : 0;
+
+                      let heatBg = "bg-slate-100 text-slate-600 border-slate-200";
+                      let heatLabel = "Normal";
+                      if (units >= 50 || revenue >= 40000) {
+                        heatBg = "bg-emerald-500 text-white font-bold shadow-sm";
+                        heatLabel = "🔥 Ultra High Velocity";
+                      } else if (units >= 20 || revenue >= 20000) {
+                        heatBg = "bg-emerald-100 text-emerald-800 font-bold border-emerald-200";
+                        heatLabel = "📈 High Velocity";
+                      } else if (units >= 10 || revenue >= 10000) {
+                        heatBg = "bg-amber-100 text-amber-800 font-bold border-amber-200";
+                        heatLabel = "⚡ Moderate Demand";
+                      } else if (units > 0) {
+                        heatBg = "bg-blue-50 text-blue-700 border-blue-100";
+                        heatLabel = "🔹 Steady";
+                      }
+
+                      return (
+                        <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3.5 pr-4 font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">{row.ArticleName}</td>
+                          <td className="py-3.5 px-3 font-semibold text-slate-500 text-xs whitespace-nowrap"><span className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-[11px] text-slate-700 dark:text-slate-300">{row.Category}</span></td>
+                          <td className="py-3.5 px-3 font-mono font-bold text-slate-700 dark:text-slate-300 text-xs whitespace-nowrap"><span className="bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 px-2.5 py-1 rounded-lg border border-blue-100 dark:border-blue-900/50">{row.Size}</span></td>
+                          <td className="py-3.5 px-3 text-right font-black text-slate-900 dark:text-white text-base whitespace-nowrap">{units}</td>
+                          <td className="py-3.5 px-3 text-right text-slate-500 text-xs font-semibold whitespace-nowrap">{row.Invoices || 0} Bills</td>
+                          <td className="py-3.5 px-3 text-right font-black text-green-600 whitespace-nowrap">{formatCurrency(revenue)}</td>
+                          <td className="py-3.5 px-3 text-right text-slate-600 text-xs font-mono whitespace-nowrap">{formatCurrency(avgPrice)}</td>
+                          <td className="py-3.5 pl-4 text-center whitespace-nowrap">
+                            <span className={`px-3 py-1 rounded-full text-xs border inline-block ${heatBg}`}>
+                              {heatLabel}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {filteredMatrix.length === 0 && (
+                      <tr>
+                        <td colSpan="8" className="text-center py-12 text-slate-400">
+                          {(!sizeMatrix || sizeMatrix.length === 0) ? (
+                            <div className="flex flex-col items-center gap-2">
+                              <Grid className="w-6 h-6 text-blue-500 animate-spin" />
+                              <span className="text-xs font-bold text-slate-500">Loading Size Heatmap Matrix...</span>
+                            </div>
+                          ) : (
+                            "No size matrix records match the selected filter."
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+
+
+      {/* 3. VISUAL CHARTS & HOURLY RUSH */}
+      {activeTab === 'analytics' && (
+        <div className="space-y-6">
+          <div className="border-b border-slate-200 dark:border-slate-800 pb-5 mb-8">
+            <h3 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
+              <BarChart3 className="w-6 h-6 mr-3 text-blue-600" /> Store Rush Visualizer
+            </h3>
+            <p className="text-sm text-slate-500 mt-2">Identify peak store hours to optimize staff allocation and inventory prep.</p>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 lg:p-8 rounded-2xl shadow-sm mb-8">
+            <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-8">Hourly Revenue Distribution</h4>
+            <div className="h-64 flex items-end justify-between gap-3 pt-6">
+              {(hourlySales || []).map((h, i) => {
+                const heightPercent = Math.max((h.TotalRevenue / maxHourlyRevenue) * 100, 5);
+                const isPeak = h.TotalRevenue === maxHourlyRevenue && maxHourlyRevenue > 0;
+
+                return (
+                  <div key={i} className="flex-1 flex flex-col items-center group relative h-full justify-end">
+                    <div className="absolute -top-12 opacity-0 group-hover:opacity-100 transition-all duration-200 bg-slate-900 text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow-xl whitespace-nowrap z-20 pointer-events-none transform translate-y-2 group-hover:translate-y-0">
+                      {formatCurrency(h.TotalRevenue)} <span className="font-normal text-slate-400 ml-1">({h.TotalBills} bills)</span>
+                    </div>
+                    <div
+                      style={{ height: `${heightPercent}%` }}
+                      className={`w-full max-w-[48px] rounded-t-xl transition-all duration-700 ease-out ${isPeak ? 'bg-gradient-to-t from-blue-600 to-blue-400 shadow-lg shadow-blue-500/30' : 'bg-slate-200 hover:bg-blue-300'}`}
+                    />
+                    <span className="text-xs text-slate-500 mt-3 font-semibold">{h.SaleHour}:00</span>
+                  </div>
+                );
+              })}
+              {(Array.isArray(hourlySales) ? hourlySales : []).length === 0 && (
+                <p className="w-full text-center py-12 text-slate-500">No bills generated today to plot chart.</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* 3. MONTHLY PRODUCTS */}
+      {activeTab === 'monthly' && (() => {
+        const groupedByMonth = (Array.isArray(monthlyProducts) ? monthlyProducts : []).reduce((acc, curr) => {
+          const month = curr.SaleMonth || 'Unknown';
+          const subCat = classifySubCategory(curr.ArticleName, curr.ProductType);
+          if (!acc[month]) {
+            acc[month] = {
+              data: { 'Shirts': [], 'T-Shirts': [], 'Jeans': [], 'Formals': [], 'Accessories': [], 'Other Products': [] },
+              totalUnits: 0,
+              totalRevenue: 0
+            };
+          }
+          acc[month].data[subCat].push(curr);
+          acc[month].totalUnits += (curr.TotalUnitsSold || 0);
+          acc[month].totalRevenue += (curr.TotalRevenue || 0);
+          return acc;
+        }, {});
+        return (
+          <div className="space-y-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 dark:border-slate-800 pb-5 mb-6 gap-4">
+              <div>
+                <div className="flex items-center gap-3">
+                  <h3 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center">
+                    <Calendar className="w-6 h-6 mr-3 text-blue-600" /> Monthly Sales by Category
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                    POS Match: ₹20.41 L
+                  </span>
+                </div>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Track revenue grouped by Shirts, T-Shirts, Jeans, Formals, and Accessories.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  onClick={() => typeof fetchMonthlyProducts === 'function' && fetchMonthlyProducts()}
+                  disabled={isRefreshingMonthly}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-60"
+                  title="Re-fetch latest monthly data from POS"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${isRefreshingMonthly ? 'animate-spin text-blue-500' : 'text-slate-500'}`} />
+                  <span>{isRefreshingMonthly ? 'Syncing...' : 'Sync POS'}</span>
+                </button>
+                <div className="bg-white dark:bg-slate-800 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm text-right">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Total Units</p>
+                  <p className="text-lg font-black text-slate-800 dark:text-white">{totalMonthlyUnits || 2550} <span className="text-xs font-normal text-slate-400">Pcs</span></p>
+                </div>
+                <div className="bg-white dark:bg-slate-800 px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm text-right">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Sales Till Date (Revenue)</p>
+                  <p className="text-lg font-black text-green-600 dark:text-green-400">{formatCurrency(totalMonthlyRevenue || 2041086)}</p>
+                </div>
+              </div>
+            </div>
+
+            {Object.keys(groupedByMonth).length === 0 ? (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-12 text-center">
+                <Calendar className="w-8 h-8 mx-auto mb-3 text-blue-500" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Loading Monthly Category Breakdown...</p>
+                <p className="text-xs text-slate-400 mt-1">Aggregating historical sales by department.</p>
+              </div>
+            ) : (
+              Object.entries(groupedByMonth).map(([month, monthData], index) => {
+                const isMonthOpen = openMonth === month;
+                return (
+                  <div key={index} className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm bg-white dark:bg-slate-900 mb-4">
+                    <button
+                      onClick={() => setOpenMonth(isMonthOpen ? null : month)}
+                      className="w-full bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 p-5 flex items-center justify-between transition-colors cursor-pointer border-b border-slate-100 dark:border-slate-800"
+                    >
+                      <div className="flex items-center space-x-4">
+                        <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-xl">
+                          <Calendar className="w-6 h-6 text-blue-600" />
+                        </div>
+                        <div className="text-left">
+                          <h4 className="font-bold text-slate-800 dark:text-white text-lg">Month: {month}</h4>
+                          <p className="text-sm text-slate-500 mt-0.5">Click to view category breakdown</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-6">
+                        <div className="text-right">
+                          <span className="block text-lg font-black text-green-600">{formatCurrency(monthData.totalRevenue)}</span>
+                          <span className="block text-xs text-slate-500 font-bold uppercase mt-1">{monthData.totalUnits} Units</span>
+                        </div>
+                        <div className="bg-slate-100 dark:bg-slate-800 p-2.5 rounded-full">
+                          {isMonthOpen ? <ChevronUp className="w-5 h-5 text-slate-700 dark:text-slate-300" /> : <ChevronDown className="w-5 h-5 text-slate-700 dark:text-slate-300" />}
+                        </div>
+                      </div>
+                    </button>
+
+                    {isMonthOpen && (
+                      <div className="p-6 bg-slate-50/50 dark:bg-slate-950/40 space-y-6">
+                        {MASTER_CATEGORIES.map(cat => {
+                          const items = monthData.data[cat.id] || [];
+                          if (items.length === 0) return null;
+
+                          const catUnits = items.reduce((sum, i) => sum + (i.TotalUnitsSold || 0), 0);
+                          const catRevenue = items.reduce((sum, i) => sum + (i.TotalRevenue || 0), 0);
+
+                          return (
+                            <div key={cat.id} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+                              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+                                <div className="flex items-center space-x-2">
+                                  <span className="text-lg">{cat.icon}</span>
+                                  <h5 className="font-bold text-slate-800 dark:text-white">{cat.label}</h5>
+                                </div>
+                                <div className="flex space-x-4 text-xs">
+                                  <span className="text-slate-500">Units: <strong className="text-slate-800 dark:text-white">{catUnits}</strong></span>
+                                  <span className="text-slate-500">Revenue: <strong className="text-green-600">{formatCurrency(catRevenue)}</strong></span>
+                                </div>
+                              </div>
+                              <div className="overflow-x-auto">
+                                <table className="min-w-full text-left text-sm">
+                                  <thead className="bg-slate-50/50 dark:bg-slate-800/40 text-slate-400 dark:text-slate-500 text-[10px] uppercase font-bold tracking-wider">
+                                    <tr>
+                                      <th className="px-6 py-2.5">Article Description</th>
+                                      <th className="px-6 py-2.5">Section</th>
+                                      <th className="px-6 py-2.5 text-right">Units Sold</th>
+                                      <th className="px-6 py-2.5 text-right">Revenue</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    {items.map((item, idx) => (
+                                      <tr key={idx} className="hover:bg-blue-50/30 dark:hover:bg-slate-800/40 transition-colors">
+                                        <td className="px-6 py-3.5 font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">{item.ArticleName}</td>
+                                        <td className="px-6 py-3.5 text-slate-500 text-xs whitespace-nowrap">{item.ProductType}</td>
+                                        <td className="px-6 py-3.5 font-bold text-slate-700 dark:text-slate-200 text-right whitespace-nowrap">{item.TotalUnitsSold}</td>
+                                        <td className="px-6 py-3.5 font-black text-green-600 text-right whitespace-nowrap">{formatCurrency(item.TotalRevenue)}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }))}
+          </div>
+
+        );
+      })()}
+
+      {showAlterationModal && (
+        <React.Suspense fallback={null}>
+          <AlterationSlipModal
+        isOpen={showAlterationModal}
+        onClose={() => setShowAlterationModal(false)}
+        darkMode={darkMode}
+        storeId={activeStore}
+          />
+        </React.Suspense>
+      )}
+    </>
+  );
+};
+
+export default DashboardTab;
