@@ -15,7 +15,8 @@ import {
   ChevronUp,
   Sparkles,
   Smartphone,
-  Sliders
+  Sliders,
+  Star
 } from 'lucide-react';
 
 export default function MobileNav({
@@ -31,6 +32,13 @@ export default function MobileNav({
   const [showQuickDock, setShowQuickDock] = useState(true);
 
   const quickActions = [
+    {
+      id: 'ratings',
+      label: 'Ratings & Polls',
+      icon: Star,
+      color: 'amber',
+      onClick: () => setActiveTab('ratings')
+    },
     {
       id: 'owner_hub',
       label: 'Store Inputs',
