@@ -22,6 +22,12 @@ CobbDashboard/sent_bills.txt
 CobbDashboard/sent_eod_date.txt
 CobbDashboard/automation_dispatches.json
 CobbDashboard/staff_daily_history.json
+CobbDashboard/daily_tea_records.json
+CobbDashboard/pending_tags.json
+CobbDashboard/pending_tags.backup.json
+CobbDashboard/pending_tags_audit.jsonl
+CobbDashboard/staff_config.json
+CobbDashboard/store_config.json
 CobbDashboard/firebase-admin.json
 CobbDashboard/Antigravity-x64.exe
 cloudflared.exe

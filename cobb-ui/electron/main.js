@@ -179,6 +179,27 @@ function createWindow() {
   win.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
     console.error('[Electron] Failed to load:', errorCode, errorDescription);
   });
+
+  // Auto-reload frontend when dist/index.html is rebuilt by auto_updater.js
+  if (!VITE_DEV_SERVER_URL) {
+    const distIndexPath = path.join(RENDERER_DIST, 'index.html');
+    let reloadTimer = null;
+    try {
+      fs.watch(RENDERER_DIST, { persistent: false }, (_eventType, filename) => {
+        if (filename && filename !== 'index.html') return;
+        clearTimeout(reloadTimer);
+        reloadTimer = setTimeout(() => {
+          if (win && !win.isDestroyed() && fs.existsSync(distIndexPath)) {
+            console.log('[Electron] New frontend build detected — reloading window...');
+            win.webContents.session.clearCache().catch(() => {});
+            win.reload();
+          }
+        }, 1500);
+      });
+    } catch (watchErr) {
+      console.warn('[Electron] Could not watch RENDERER_DIST for auto-reload:', watchErr.message);
+    }
+  }
 }
 
 app.on('window-all-closed', () => {
